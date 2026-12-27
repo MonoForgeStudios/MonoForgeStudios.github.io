@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MonoForge Games</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#111318;color:#fff}
+header{padding:28px 18px 14px;text-align:center;background:linear-gradient(180deg,#242833,#111318)}
+h1{margin:0;font-size:34px}
+h1 span{color:#ff8a00}
+header p{color:#b8bdc9}
+main{max-width:900px;margin:auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{background:#1d212b;border:1px solid #303645;border-radius:18px;overflow:hidden}
+.cover{height:120px;display:grid;place-items:center;font-size:58px;background:linear-gradient(135deg,#3a2a18,#ff8a00)}
+.card:nth-child(2) .cover{background:linear-gradient(135deg,#17263a,#2487ff)}
+.info{padding:13px}
+h2{font-size:19px;margin:0 0 6px}
+.info p{font-size:14px;min-height:38px;margin:0 0 12px;color:#b8bdc9}
+.btn{display:block;text-align:center;background:#ff8a00;color:#111;font-weight:bold;text-decoration:none;padding:11px;border-radius:12px}
+.soon{opacity:.65}
+.soon .btn{background:#444;color:#ddd;pointer-events:none}
+footer{text-align:center;color:#777;padding:24px;font-size:13px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>MonoForge <span>Games</span></h1>
+<p>Небольшие игры для телефона. Нажми и играй сразу в браузере.</p>
+</header>
+<main>
+<div class="grid">
+<section class="card">
+<div class="cover">🏙️</div>
+<div class="info">
+<h2>BakuCity</h2>
+<p>Открытый Баку, машины и пешеходы. Игра для Windows.</p>
+<a class="btn" href="https://sites.google.com/view/monoforge-studios/">Открыть</a>
+</div>
+</section>
+<section class="card soon">
+<div class="cover">🎮</div>
+<div class="info">
+<h2>Скоро</h2>
+<p>Здесь появятся маленькие игры для телефона.</p>
+<a class="btn" href="#">Скоро</a>
+</div>
+</section>
+</div>
+</main>
+<footer>MonoForge Studios</footer>
+</body>
+</html>
