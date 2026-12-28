@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Ледяной дрифт</title>
+<meta name="claude:search" content="Зимние 3D-гонки от третьего лица с дрифтом для телефона и компьютера. 50 уровней на большой карте севера: гонки, дуэли с ботами, прыжки с трамплина на дальность, занос на очки, слалом, погони, лавина, хрупкий груз. Гараж из шести вымышленных машин, пять регионов: сосновый бор, озеро, горный перевал, ночной порт, полярное сияние.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Unbounded:wght@800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f4f9ff;--deep:#0e1f3d;--sheet:#13294fe8;--ice:#cfe6f5;--fire:#ff4a24;--gold:#ffc52e;--line:#ffffff2e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:500 16px/1.4 Rubik,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+h1,h2,.d{font-family:Unbounded,Rubik,sans-serif;font-weight:800;line-height:1.08;margin:0;letter-spacing:-.01em}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+.go{background:var(--fire);color:#fff;font:800 19px/1 Rubik,sans-serif;min-height:56px;padding:0 30px;border-radius:14px;box-shadow:inset 0 -5px 0 #b92a0c}
+.go:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 #b92a0c}
+.alt{background:#ffffff24;font-weight:700;min-height:48px;padding:0 20px;border-radius:14px}
+.star{width:1em;height:1em;fill:#ffffff38;vertical-align:-.14em}.star.on{fill:var(--gold)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><symbol id="s" viewBox="0 0 24 24"><path d="M12 1.800l3.100 6.600 7.100.9-5.200 5 1.300 7.100L12 17.900l-6.300 3.500L7 14.300l-5.200-5 7.100-.9z"/></symbol></svg>
+<style>
+#stage{position:fixed;inset:0;background:linear-gradient(#2f6cc4,#9cc4e8 60%,#eef5fb);touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+#fade{position:fixed;inset:0;background:var(--deep);pointer-events:none;opacity:1;z-index:4}
+#storm{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2}
+#flash{position:fixed;inset:0;background:#fff;pointer-events:none;opacity:0;z-index:4}
+#load{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;z-index:9;background:var(--deep);font-weight:700}
+</style>
+<div id="stage"></div><div id="storm"></div><div id="fade"></div><div id="flash"></div>
+
+<style>
+#home{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+#home>*{pointer-events:auto}
+#home header{padding:22px 18px 0;display:flex;justify-content:space-between;align-items:flex-start;text-shadow:0 2px 14px #0e1f3d99;pointer-events:none}
+#home h1{font-size:clamp(28px,8.4vmin,60px)}
+.tot{font-weight:800;font-size:19px;background:var(--sheet);padding:9px 14px;border-radius:12px;white-space:nowrap}
+#gar{background:var(--sheet);padding:16px 18px 20px;border-radius:22px 22px 0 0;display:grid;gap:12px}
+.pickr{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center}
+.pickr button{height:48px;border-radius:14px;background:#ffffff1f;display:grid;place-items:center}
+.pickr svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pickr .d{font-size:25px}.pickr p{margin:3px 0 0;font-size:15px;line-height:1.3;min-height:39px;display:grid;place-items:center}
+#stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 18px;font-size:14px}
+#stats i{display:block;height:7px;border-radius:4px;background:#ffffff26;margin-top:4px;overflow:hidden}#stats i b{display:block;height:100%;background:var(--ice);border-radius:4px;transition:width .25s}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+#cols{display:flex;gap:4px}#cols button{width:44px;height:44px;display:grid;place-items:center}#cols i{width:30px;height:30px;border-radius:50%;border:3px solid #ffffff55}#cols .on i{border-color:#fff;box-shadow:0 0 0 3px var(--fire)}
+#gar{transition:opacity .25s}.busy #gar{opacity:.55;pointer-events:none}.shut #cols{visibility:hidden}
+#unl{position:absolute;left:12px;right:12px;top:17%;text-align:center;pointer-events:none;opacity:0;font-weight:700;font-size:18px;text-shadow:0 2px 12px #0e1f3d}#unl b{display:block;font-size:clamp(32px,10vmin,64px)}
+#unl.a{animation:un 2.8s}@keyframes un{0%{opacity:0;transform:scale(1.5)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@media (min-width:700px),(max-height:520px){#gar{position:absolute;left:max(16px,3vw);bottom:max(14px,3vh);width:min(390px,46vw);border-radius:22px}}
+@media (max-height:520px){#home h1{font-size:26px}#home header{padding-top:12px}#gar{gap:7px;padding:10px 14px}.pickr p{min-height:0}.go{min-height:48px}}
+</style>
+<section id="home" hidden>
+ <header><h1>Ледяной<br>дрифт</h1><span class="tot"><svg class="star on"><use href="#s"/></svg> <span id="tot"></span></span></header>
+ <div id="unl"><b class="d"></b>теперь в твоём гараже</div>
+ <div id="gar">
+  <div class="pickr"><button id="prev" aria-label="Предыдущая машина"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><div class="d" id="cn"></div><p id="cd"></p></div><button id="next" aria-label="Следующая машина"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div id="stats"></div>
+  <div class="row"><div id="cols"></div><button class="go" id="tomap">Карта</button></div>
+ </div>
+</section>
+
+<style>
+#map{position:fixed;inset:0;z-index:6;background:#cfe3f3;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+#mtop{position:sticky;top:0;z-index:3;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;pointer-events:none}
+#mtop>*{pointer-events:auto}#mtop .alt,#mtop .tot{background:#13294f;box-shadow:0 3px 10px #0e1f3d44}
+#mw{position:relative;width:100%;overflow:hidden;margin-top:-72px}
+#mw svg.bg{display:block;width:min(100%,560px);height:100%;position:absolute;inset:0;margin:auto;overflow:visible}
+#nodes{position:absolute;inset:0;width:min(100%,560px);margin:auto}
+#nodes button{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;background:#fff;color:#0e1f3d;font:800 20px/1 Rubik,sans-serif;border:4px solid #13294f;box-shadow:0 5px 0 #13294f55}
+#nodes button.boss{width:74px;height:74px;margin:-37px;font-size:25px;background:var(--gold)}
+#nodes button.now{background:var(--fire);color:#fff;animation:pl 1.2s infinite alternate}@keyframes pl{to{transform:scale(1.12)}}
+#nodes button:disabled{background:#8ea3bd;color:#3b4f70;border-color:#5b7290;cursor:default}
+#nodes span{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);display:flex;font-size:15px;background:#13294f;border-radius:8px;padding:2px 5px}
+#nodes h2{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;font-size:clamp(20px,5.6vw,28px);color:#fff;background:#13294f;border-radius:14px;padding:9px 18px 10px}
+#nodes h2 small{display:block;font:700 15px/1.3 Rubik,sans-serif;margin-top:4px;letter-spacing:0}
+</style>
+<section id="map" hidden><div id="mtop"><button class="alt" id="tohome">В гараж</button><span class="tot"><svg class="star on"><use href="#s"/></svg> <span id="tot2"></span></span></div><div id="mw"><div id="nodes"></div></div></section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:7;background:#0e1f3dc7;display:grid;place-items:center;padding:16px;overflow:auto}
+.card{width:min(440px,100%);background:#13294f;border-radius:22px;padding:22px 20px;display:grid;gap:14px}
+.card h2{font-size:clamp(24px,7vw,32px)}
+.card p{margin:0}
+.tag{display:inline-block;background:var(--ice);color:#0e1f3d;font-weight:700;border-radius:8px;padding:4px 10px;font-size:15px}
+.bh{display:grid;grid-template-columns:1fr 96px;gap:12px;align-items:start}.bh svg{width:96px;height:96px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.gl{display:grid;gap:9px;margin:0;padding:0;list-style:none}
+.gl li{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;line-height:1.25}.gl .star{font-size:20px}
+.gl li.no{color:#ffffffa0}
+.btns{display:grid;grid-template-columns:1fr 1.5fr;gap:10px}.btns.one{grid-template-columns:1fr}
+#rst{display:flex;justify-content:center;gap:6px;font-size:62px}#rst .star.on{animation:st .35s backwards}@keyframes st{from{transform:scale(2.2);opacity:0}}
+#rs{text-align:center}#rs .btns{grid-template-columns:1fr 1fr}#rs .btns .go{grid-column:1/-1}#rs .gl{text-align:left}
+#newc{background:var(--gold);color:#2a1c00;text-align:center;border-radius:12px;padding:10px 14px;font-weight:700}
+</style>
+<section id="brief" class="ov" hidden><div class="card"><div class="bh"><div><span class="tag" id="bt"></span><h2 id="bn" style="margin-top:10px"></h2></div><svg id="bm" viewBox="0 0 100 100"></svg></div><p id="bd"></p><ul class="gl" id="bg"></ul><div class="btns"><button class="alt" id="bback">Назад</button><button class="go" id="bgo">Поехали</button></div></div></section>
+<section id="res" class="ov" hidden><div class="card" id="rs"><div id="rst"></div><h2 id="rt"></h2><p id="rw"></p><ul class="gl" id="rg"></ul><div id="newc"></div><div class="btns"><button class="go" id="rnext"></button><button class="alt" id="rre">Ещё раз</button><button class="alt" id="rmap">Карта</button></div></div></section>
+<section id="pause" class="ov" hidden><div class="card" style="text-align:center"><h2>Пауза</h2><p id="ph"></p><div class="btns one"><button class="go" id="pgo">Продолжить</button><button class="alt" id="pre">Начать заново</button><button class="alt" id="psn"></button><button class="alt" id="pmap">Выйти на карту</button></div></div></section>
+
+<style>
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;text-shadow:0 1px 5px #0e1f3dcc}
+#obj{position:absolute;left:14px;right:14px;top:84px;text-align:center}
+#obj b{display:block;font-weight:800;font-size:clamp(18px,5vw,24px);line-height:1.15}#obj.warn b{color:#ffb3a0}
+#obj span{font-size:15px;font-weight:700}
+#prg{height:6px;background:#0e1f3d80;border-radius:4px;margin:7px auto 0;width:min(180px,40vw);overflow:hidden}#prg i{display:block;height:100%;background:#fff;border-radius:4px}
+#mm{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(calc(100% - 150px),420px);height:70px;object-fit:contain}
+#sys{position:absolute;left:14px;right:12px;top:10px;display:flex;justify-content:space-between;align-items:center}
+#sys b{font-size:19px;font-variant-numeric:tabular-nums}
+#sys button{pointer-events:auto;width:46px;height:46px;border-radius:14px;background:#0e1f3da0;display:grid;place-items:center}
+#sys svg{width:22px;height:22px;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+#cnt{position:absolute;left:0;right:0;top:26%;text-align:center;font-size:clamp(52px,15vmin,130px);text-shadow:0 6px 0 #0e1f3d66;opacity:0}
+#cnt.a{animation:cn .85s forwards}@keyframes cn{0%{opacity:0;transform:scale(1.8)}18%{opacity:1;transform:scale(1)}70%{opacity:1}100%{opacity:0}}
+#pop{position:absolute;left:12px;right:12px;top:max(22%,166px);text-align:center;font-size:clamp(22px,6.5vmin,40px);opacity:0}#pop.bad{color:#ffb3a0}
+#dr{position:absolute;left:0;right:0;top:32%;text-align:center;opacity:0;transition:opacity .2s}#dr b{display:block;font-size:clamp(28px,8vmin,50px)}#dr span{font-weight:700}
+#wrg{position:absolute;left:0;right:0;top:42%;text-align:center;font-weight:800;font-size:24px;color:#ffb3a0}
+#spd{position:absolute;right:16px;bottom:12px;width:124px;height:124px}
+#spd svg{width:100%;height:100%;fill:none;stroke-linecap:round}#spd div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}#spd b{font-size:28px;line-height:1}#spd span{font-size:13px}
+.touch #spd{left:38%;right:auto;bottom:138px;transform:translateX(-50%);width:76px;height:76px}.touch #spd b{font-size:17px}.touch #spd span{font-size:11px;line-height:1.1}
+#pad{position:absolute;left:14px;bottom:26px;width:168px;height:104px;border-radius:52px;background:#0e1f3d66;border:3px solid #ffffff50}
+#pad::before,#pad::after{content:"";position:absolute;top:50%;width:14px;height:14px;border:solid #fff;border-width:4px 0 0 4px;margin-top:-9px}#pad::before{left:20px;transform:rotate(-45deg)}#pad::after{right:20px;transform:rotate(135deg)}
+#pad i{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;border-radius:50%;background:#ffffffd0}
+.tb{position:absolute;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;pointer-events:auto;touch-action:none;border:3px solid #ffffff70}
+#bhb{right:14px;bottom:22px;width:104px;height:104px;background:#ff4a24d0;font-size:17px}#bno{right:100px;bottom:112px;width:76px;height:76px;background:#0f7fb8d0}#bbr{right:132px;bottom:20px;width:66px;height:66px;background:#0e1f3da0}
+.tb.on{filter:brightness(1.35)}body:not(.touch) .tb,body:not(.touch) #pad{display:none}
+@media (max-height:520px){.touch #spd{left:46%;bottom:10px}#mm{height:58px}#obj{right:auto;top:48px;text-align:left;max-width:38%}#prg{margin-left:0}#pop{top:24%}}
+</style>
+<div id="hud" hidden>
+ <div id="obj"><b></b><span></span><div id="prg"><i></i></div></div>
+ <div id="sys"><b id="tm"></b><button id="pbtn" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+ <canvas id="mm" width="840" height="140"></canvas>
+ <div id="cnt" class="d"></div><div id="pop" class="d"></div><div id="dr"><b class="d"></b><span></span></div><div id="wrg" hidden>Не туда! Разворачивайся</div>
+ <div id="spd"><svg viewBox="0 0 150 150"><path d="M33 117A60 60 0 1 1 117 117" stroke="#0e1f3da0" stroke-width="13"/><path id="sa" d="M33 117A60 60 0 1 1 117 117" stroke="#fff" stroke-width="7" pathLength="100"/><path d="M43 107A46 46 0 1 1 107 107" stroke="#0e1f3da0" stroke-width="8"/><path id="na" d="M43 107A46 46 0 1 1 107 107" stroke="#4fd8ff" stroke-width="5" pathLength="100"/></svg><div><b class="d" id="sp">0</b><span>км/ч</span></div></div>
+ <div id="pad"><i></i></div><button class="tb" id="bhb">Занос</button><button class="tb" id="bno">Нитро</button><button class="tb" id="bbr">Стоп</button>
+</div>
+<div id="load">Заливаем лёд…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="js/lib.js"></script><script src="js/cars.js"></script><script src="js/levels.js"></script><script src="js/world.js"></script><script src="js/sound.js"></script><script src="js/game.js"></script><script src="js/storm.js"></script><script src="js/cargo.js"></script><script src="js/lock.js"></script><script src="js/ui.js"></script>
+</body>
+</html>
