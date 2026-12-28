@@ -2,55 +2,170 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MonoForge Games</title>
+<meta name="description" content="Игры MonoForge Studios: BakuCity, Snow Defense и Ледяной дрифт.">
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#111318;color:#fff}
-header{padding:28px 18px 14px;text-align:center;background:linear-gradient(180deg,#242833,#111318)}
-h1{margin:0;font-size:34px}
-h1 span{color:#ff8a00}
-header p{color:#b8bdc9}
-main{max-width:900px;margin:auto;padding:16px}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.card{background:#1d212b;border:1px solid #303645;border-radius:18px;overflow:hidden}
-.cover{height:120px;display:grid;place-items:center;font-size:58px;background:linear-gradient(135deg,#3a2a18,#ff8a00)}
-.card:nth-child(2) .cover{background:linear-gradient(135deg,#17263a,#2487ff)}
-.info{padding:13px}
-h2{font-size:19px;margin:0 0 6px}
-.info p{font-size:14px;min-height:38px;margin:0 0 12px;color:#b8bdc9}
-.btn{display:block;text-align:center;background:#ff8a00;color:#111;font-weight:bold;text-decoration:none;padding:11px;border-radius:12px}
-.soon{opacity:.65}
-.soon .btn{background:#444;color:#ddd;pointer-events:none}
-footer{text-align:center;color:#777;padding:24px;font-size:13px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #0d0f12;
+    color: #f4f4f4;
+  }
+  header {
+    text-align: center;
+    padding: 42px 18px 24px;
+    background: linear-gradient(180deg, #1b1f26, #0d0f12);
+    border-bottom: 3px solid #ff7a1a;
+  }
+  .logo {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 14px;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: #22262e;
+    border: 2px solid #ff7a1a;
+    color: #ff7a1a;
+    font-size: 38px;
+    font-weight: 900;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(34px, 8vw, 58px);
+    letter-spacing: 1px;
+  }
+  h1 span { color: #ff7a1a; }
+  .subtitle {
+    margin: 10px auto 0;
+    max-width: 620px;
+    color: #c9ced6;
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  main {
+    width: min(1120px, 100%);
+    margin: 0 auto;
+    padding: 28px 16px 42px;
+  }
+  .games {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #171b21;
+    border: 1px solid #2b313b;
+    color: inherit;
+    text-decoration: none;
+    transition: transform .18s ease, border-color .18s ease;
+  }
+  .card:hover, .card:active {
+    transform: translateY(-4px);
+    border-color: #ff7a1a;
+  }
+  .art {
+    height: 170px;
+    display: grid;
+    place-items: center;
+    font-size: 76px;
+  }
+  .baku { background: linear-gradient(135deg, #263241, #101820 65%); }
+  .snow { background: linear-gradient(135deg, #17445f, #0d1d2b 65%); }
+  .drift { background: linear-gradient(135deg, #31566b, #111c26 65%); }
+  .content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 20px;
+  }
+  .badge {
+    align-self: flex-start;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #2a2019;
+    color: #ffa25e;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  h2 {
+    margin: 14px 0 8px;
+    font-size: 27px;
+  }
+  p {
+    margin: 0;
+    color: #c9ced6;
+    line-height: 1.5;
+  }
+  .button {
+    margin-top: auto;
+    padding-top: 20px;
+  }
+  .button span {
+    display: block;
+    padding: 13px 16px;
+    border-radius: 12px;
+    background: #ff7a1a;
+    color: #16100b;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 900;
+  }
+  footer {
+    padding: 0 18px 34px;
+    text-align: center;
+    color: #8f97a3;
+    font-size: 14px;
+  }
 </style>
 </head>
 <body>
 <header>
-<h1>MonoForge <span>Games</span></h1>
-<p>Небольшие игры для телефона. Нажми и играй сразу в браузере.</p>
+  <div class="logo">M</div>
+  <h1>MonoForge <span>Games</span></h1>
+  <p class="subtitle">Игры от MonoForge Studios. Маленькие игры запускаются прямо в браузере, а BakuCity скачивается на Windows.</p>
 </header>
+
 <main>
-<div class="grid">
-<section class="card">
-<div class="cover">🏙️</div>
-<div class="info">
-<h2>BakuCity</h2>
-<p>Открытый Баку, машины и пешеходы. Игра для Windows.</p>
-<a class="btn" href="https://sites.google.com/view/monoforge-studios/">Открыть</a>
-</div>
-</section>
-<section class="card soon">
-<div class="cover">🎮</div>
-<div class="info">
-<h2>Скоро</h2>
-<p>Здесь появятся маленькие игры для телефона.</p>
-<a class="btn" href="#">Скоро</a>
-</div>
-</section>
-</div>
+  <section class="games">
+    <a class="card" href="https://sites.google.com/view/monoforge-studios/">
+      <div class="art baku">🏙️</div>
+      <div class="content">
+        <div class="badge">Windows</div>
+        <h2>BakuCity</h2>
+        <p>Открытый город Баку, машины, полиция и свободная езда. Скачай игру и играй на компьютере.</p>
+        <div class="button"><span>Открыть страницу игры</span></div>
+      </div>
+    </a>
+
+    <a class="card" href="games/snow-defense/">
+      <div class="art snow">⛄</div>
+      <div class="content">
+        <div class="badge">Телефон и ПК · В браузере</div>
+        <h2>Snow Defense</h2>
+        <p>Защищай ёлку от волн снеговиков. Три оружия, петарды, улучшения и босс Сугробище.</p>
+        <div class="button"><span>Играть</span></div>
+      </div>
+    </a>
+
+    <a class="card" href="games/ice-drift/">
+      <div class="art drift">🚗</div>
+      <div class="content">
+        <div class="badge">Телефон и ПК · В браузере</div>
+        <h2>Ледяной дрифт</h2>
+        <p>Дрифтуй по льду, вези груз на крыше и проходи уровни, не потеряв его на поворотах.</p>
+        <div class="button"><span>Играть</span></div>
+      </div>
+    </a>
+  </section>
 </main>
+
 <footer>MonoForge Studios</footer>
 </body>
 </html>
