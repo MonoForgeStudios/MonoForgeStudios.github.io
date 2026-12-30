@@ -132,15 +132,18 @@
 
     /* Отзывы игроков */
     .reviews{width:min(1100px,100%);margin:0 auto;padding:6px 18px 54px;box-sizing:border-box}
-    .rv-panel{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:22px;padding:24px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+    .rv-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;gap:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:22px;color:#fff;font:inherit;font-size:20px;font-weight:800;text-align:left;padding:20px 24px;cursor:pointer;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+    .rv-toggle:active{border-color:#ff8a1e}
+    .rv-toggle-action{color:#ffb35c;font-size:16px;white-space:nowrap}
+    .rv-panel{margin-top:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:22px;padding:24px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
     .rv-panel h2{margin:0 0 8px;font-size:clamp(26px,5vw,38px)}
     .rv-stats{margin:0 0 18px;font-size:18px;font-weight:700;color:#ffb35c}
     .rv-stars{display:flex;gap:2px;margin:4px 0 14px}
     .rv-stars button{background:none;border:0;color:#5b6472;font-size:40px;line-height:1;padding:2px 3px;cursor:pointer}
     .rv-stars button.on{color:#ffb300;text-shadow:0 0 14px rgba(255,179,0,.45)}
-    .rv-panel input[type="text"],.rv-panel textarea{width:100%;box-sizing:border-box;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.16);border-radius:14px;color:#fff;font:inherit;font-size:16px;padding:13px 14px;margin:0 0 12px;outline:none}
+    .rv-panel input[type="text"],.rv-panel input[type="email"],.rv-panel input[type="password"],.rv-panel textarea{width:100%;box-sizing:border-box;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.16);border-radius:14px;color:#fff;font:inherit;font-size:16px;padding:13px 14px;margin:0 0 12px;outline:none}
     .rv-panel textarea{resize:vertical;min-height:96px}
-    .rv-panel input[type="text"]:focus,.rv-panel textarea:focus{border-color:#ff8a1e}
+    .rv-panel input[type="text"]:focus,.rv-panel input[type="email"]:focus,.rv-panel input[type="password"]:focus,.rv-panel textarea:focus{border-color:#ff8a1e}
     .rv-check{display:flex;gap:10px;align-items:flex-start;margin:2px 0 16px;cursor:pointer;line-height:1.35}
     .rv-check input{width:21px;height:21px;margin:1px 0 0;accent-color:#ff8a1e;flex:0 0 auto}
     .rv-check small{display:block;opacity:.68;margin-top:2px}
@@ -159,6 +162,10 @@
     .rv-reactions button{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;font:inherit;font-weight:700;padding:8px 15px;cursor:pointer}
     .rv-reactions button.active{background:#ff8a1e;border-color:#ff8a1e;color:#161006}
     .rv-reactions button:disabled{opacity:.55;cursor:wait}
+    .rv-dev-badge{display:inline-flex;align-items:center;background:#ff8a1e;color:#161006;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:900;white-space:nowrap}
+    .rv-dev-login{margin-top:20px;border-top:1px solid rgba(255,255,255,.11);padding-top:12px}
+    .rv-dev-toggle{background:none;border:0;color:rgba(255,255,255,.55);font:inherit;font-size:14px;padding:6px 0;cursor:pointer;text-decoration:underline}
+    .rv-dev-box{margin-top:10px;max-width:420px}
     @media(max-width:560px){.rv-panel{padding:19px}.reviews{padding-left:12px;padding-right:12px}.rv-date{margin-left:0;width:100%}}
 
   </style>
@@ -214,7 +221,11 @@
   </section>
 
   <section class="reviews" id="reviews">
-    <div class="rv-panel">
+    <button type="button" class="rv-toggle" id="rvToggle" aria-expanded="false" aria-controls="rvPanel">
+      <span id="rvToggleLabel">⭐ Отзывы игроков</span>
+      <span class="rv-toggle-action" id="rvToggleAction">Показать ▾</span>
+    </button>
+    <div class="rv-panel" id="rvPanel" hidden>
       <h2>Отзывы игроков</h2>
       <p class="rv-stats" id="rvStats">Загружаем оценки…</p>
       <form id="rvForm">
@@ -236,6 +247,18 @@
       <p class="rv-done" id="rvDone" hidden></p>
       <p class="rv-status" id="rvStatus"></p>
       <div id="rvList"><p class="rv-empty">Загружаем отзывы…</p></div>
+      <div class="rv-dev-login">
+        <button type="button" id="rvDevToggle" class="rv-dev-toggle">Вход для разработчика</button>
+        <div id="rvDevBox" class="rv-dev-box" hidden>
+          <form id="rvDevForm">
+            <input type="email" id="rvDevEmail" placeholder="Почта разработчика" autocomplete="username">
+            <input type="password" id="rvDevPassword" placeholder="Пароль" autocomplete="current-password">
+            <button class="rv-submit" id="rvDevSubmit" type="submit">Войти</button>
+          </form>
+          <p class="rv-status" id="rvDevStatus"></p>
+          <button type="button" id="rvDevLogout" class="rv-dev-toggle" hidden>Выйти</button>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -246,8 +269,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore, doc, collection, query, orderBy, limit,
-  onSnapshot, runTransaction, serverTimestamp, updateDoc, increment
+  onSnapshot, runTransaction, serverTimestamp, updateDoc, increment, setDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyA33yWye3Lwiiw0NtihDLb6meK9UqpsuOE",
@@ -258,9 +284,17 @@ const firebaseConfig = {
   appId: "1:581281158029:web:7407d4a83acd39d519e3c4"
 };
 
-const db = getFirestore(initializeApp(firebaseConfig));
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const DEVELOPER_UID = 'EEZFONIWkkP7AaN4FC3OEBE1z6r2';
+let isDeveloper = false;
 
 const statsEl = document.getElementById('rvStats');
+const reviewsToggle = document.getElementById('rvToggle');
+const reviewsPanel = document.getElementById('rvPanel');
+const reviewsToggleLabel = document.getElementById('rvToggleLabel');
+const reviewsToggleAction = document.getElementById('rvToggleAction');
 const form = document.getElementById('rvForm');
 const nameInput = document.getElementById('rvName');
 const textInput = document.getElementById('rvText');
@@ -270,6 +304,21 @@ const doneEl = document.getElementById('rvDone');
 const statusEl = document.getElementById('rvStatus');
 const listEl = document.getElementById('rvList');
 const starButtons = [...document.querySelectorAll('#rvStars button')];
+const devToggle = document.getElementById('rvDevToggle');
+const devBox = document.getElementById('rvDevBox');
+const devForm = document.getElementById('rvDevForm');
+const devEmail = document.getElementById('rvDevEmail');
+const devPassword = document.getElementById('rvDevPassword');
+const devSubmit = document.getElementById('rvDevSubmit');
+const devStatus = document.getElementById('rvDevStatus');
+const devLogout = document.getElementById('rvDevLogout');
+
+reviewsToggle.addEventListener('click', () => {
+  const willOpen = reviewsPanel.hidden;
+  reviewsPanel.hidden = !willOpen;
+  reviewsToggle.setAttribute('aria-expanded', String(willOpen));
+  reviewsToggleAction.textContent = willOpen ? 'Скрыть ▴' : 'Показать ▾';
+});
 
 const VOTED_KEY = 'monoforgeGamesVoted';
 const REACTIONS_KEY = 'monoforgeGamesReactions';
@@ -289,11 +338,69 @@ starButtons.forEach(btn => btn.addEventListener('click', () => {
 }));
 paintStars();
 
-if (localStorage.getItem(VOTED_KEY)) {
-  form.hidden = true;
-  doneEl.hidden = false;
-  doneEl.textContent = 'Ты уже оставил отзыв. Спасибо!';
+function updateFormVisibility() {
+  if (isDeveloper) {
+    form.hidden = false;
+    doneEl.hidden = true;
+    if (!nameInput.value.trim()) nameInput.value = 'MonoForge';
+    publicCheckbox.checked = true;
+  } else if (localStorage.getItem(VOTED_KEY)) {
+    form.hidden = true;
+    doneEl.hidden = false;
+    doneEl.textContent = 'Ты уже оставил отзыв. Спасибо!';
+  } else {
+    form.hidden = false;
+    doneEl.hidden = true;
+  }
 }
+updateFormVisibility();
+
+devToggle.addEventListener('click', () => {
+  devBox.hidden = !devBox.hidden;
+});
+
+onAuthStateChanged(auth, user => {
+  isDeveloper = !!user && user.uid === DEVELOPER_UID;
+  devForm.hidden = isDeveloper;
+  devLogout.hidden = !isDeveloper;
+  devToggle.textContent = isDeveloper ? 'Ты вошёл как разработчик ✓' : 'Вход для разработчика';
+  if (isDeveloper) {
+    devBox.hidden = false;
+    devStatus.textContent = 'Твои новые отзывы будут со значком ✓ Разработчик.';
+  } else if (user) {
+    devStatus.textContent = 'Этот вход не разработчика, значка не будет.';
+  } else {
+    devStatus.textContent = '';
+  }
+  updateFormVisibility();
+});
+
+devForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  devSubmit.disabled = true;
+  devSubmit.textContent = 'Входим…';
+  devStatus.textContent = '';
+  try {
+    await signInWithEmailAndPassword(auth, devEmail.value.trim(), devPassword.value);
+    devPassword.value = '';
+  } catch (err) {
+    console.error(err);
+    if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found' || err.code === 'auth/invalid-email') {
+      devStatus.textContent = 'Почта или пароль неправильные. Проверь и попробуй ещё раз.';
+    } else if (err.code === 'auth/too-many-requests') {
+      devStatus.textContent = 'Слишком много попыток. Подожди немного и попробуй ещё раз.';
+    } else {
+      devStatus.textContent = 'Не получилось войти. Проверь интернет и попробуй ещё раз.';
+    }
+  }
+  devSubmit.disabled = false;
+  devSubmit.textContent = 'Войти';
+});
+
+devLogout.addEventListener('click', async () => {
+  await signOut(auth);
+  devBox.hidden = true;
+});
 
 function getReactions() {
   try { return JSON.parse(localStorage.getItem(REACTIONS_KEY)) || {}; }
@@ -306,15 +413,18 @@ function saveReactions(r) {
 onSnapshot(doc(db, 'stats', 'site'), snap => {
   if (!snap.exists() || !snap.data().votes) {
     statsEl.textContent = 'Пока никто не проголосовал. Будь первым!';
+    reviewsToggleLabel.textContent = '⭐ Отзывы игроков';
     return;
   }
   const votes = snap.data().votes;
   const totalStars = snap.data().totalStars || 0;
   const avg = (totalStars / votes).toFixed(1).replace('.', ',');
   statsEl.textContent = '⭐ ' + avg + ' из 5 · проголосовало: ' + votes;
+  reviewsToggleLabel.textContent = '⭐ Отзывы игроков · ' + avg + ' из 5';
 }, err => {
   console.error(err);
   statsEl.textContent = 'Не удалось загрузить оценки.';
+  reviewsToggleLabel.textContent = '⭐ Отзывы игроков';
 });
 
 async function react(reviewId, kind, buttons) {
@@ -377,7 +487,14 @@ onSnapshot(reviewsQuery, snap => {
     date.textContent = data.createdAt && data.createdAt.toDate
       ? data.createdAt.toDate().toLocaleDateString('ru-RU')
       : '';
-    head.append(name, stars, date);
+    head.appendChild(name);
+    if (data.developer === true) {
+      const devBadge = document.createElement('span');
+      devBadge.className = 'rv-dev-badge';
+      devBadge.textContent = '✓ Разработчик';
+      head.appendChild(devBadge);
+    }
+    head.append(stars, date);
 
     const text = document.createElement('p');
     text.className = 'rv-text';
@@ -417,11 +534,33 @@ form.addEventListener('submit', async event => {
   }
   const name = nameInput.value.trim().slice(0, 24) || 'Игрок';
   const text = textInput.value.trim().slice(0, 500);
-  const isPublic = publicCheckbox.checked;
+  const isPublic = isDeveloper ? true : publicCheckbox.checked;
+  if (!isDeveloper && name.toLowerCase().includes('monoforge')) {
+    statusEl.textContent = 'Ник MonoForge только для разработчика. Придумай другой ник.';
+    return;
+  }
+  if (isDeveloper && !text) {
+    statusEl.textContent = 'Напиши текст, чтобы отзыв со значком появился в списке.';
+    return;
+  }
   submitBtn.disabled = true;
   submitBtn.textContent = 'Отправляем…';
   statusEl.textContent = '';
   try {
+    if (isDeveloper) {
+      await setDoc(doc(collection(db, 'publicReviews')), {
+        name, stars: selectedStars, text,
+        likes: 0, dislikes: 0, developer: true,
+        createdAt: serverTimestamp()
+      });
+      textInput.value = '';
+      selectedStars = 0;
+      paintStars();
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Отправить отзыв';
+      statusEl.textContent = 'Отзыв со значком ✓ Разработчик опубликован.';
+      return;
+    }
     const statsRef = doc(db, 'stats', 'site');
     const reviewRef = text
       ? doc(collection(db, isPublic ? 'publicReviews' : 'privateMessages'))
@@ -439,7 +578,7 @@ form.addEventListener('submit', async event => {
       }
       if (reviewRef) {
         const data = { name, stars: selectedStars, text, createdAt: serverTimestamp() };
-        if (isPublic) { data.likes = 0; data.dislikes = 0; }
+        if (isPublic) { data.likes = 0; data.dislikes = 0; data.developer = false; }
         tx.set(reviewRef, data);
       }
     });
