@@ -129,7 +129,39 @@
     color: #8f97a3;
     font-size: 14px;
   }
-</style>
+
+    /* Отзывы игроков */
+    .reviews{width:min(1100px,100%);margin:0 auto;padding:6px 18px 54px;box-sizing:border-box}
+    .rv-panel{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:22px;padding:24px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+    .rv-panel h2{margin:0 0 8px;font-size:clamp(26px,5vw,38px)}
+    .rv-stats{margin:0 0 18px;font-size:18px;font-weight:700;color:#ffb35c}
+    .rv-stars{display:flex;gap:2px;margin:4px 0 14px}
+    .rv-stars button{background:none;border:0;color:#5b6472;font-size:40px;line-height:1;padding:2px 3px;cursor:pointer}
+    .rv-stars button.on{color:#ffb300;text-shadow:0 0 14px rgba(255,179,0,.45)}
+    .rv-panel input[type="text"],.rv-panel textarea{width:100%;box-sizing:border-box;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.16);border-radius:14px;color:#fff;font:inherit;font-size:16px;padding:13px 14px;margin:0 0 12px;outline:none}
+    .rv-panel textarea{resize:vertical;min-height:96px}
+    .rv-panel input[type="text"]:focus,.rv-panel textarea:focus{border-color:#ff8a1e}
+    .rv-check{display:flex;gap:10px;align-items:flex-start;margin:2px 0 16px;cursor:pointer;line-height:1.35}
+    .rv-check input{width:21px;height:21px;margin:1px 0 0;accent-color:#ff8a1e;flex:0 0 auto}
+    .rv-check small{display:block;opacity:.68;margin-top:2px}
+    .rv-submit{background:#ff8a1e;color:#161006;border:0;border-radius:999px;font:inherit;font-weight:800;font-size:17px;padding:13px 24px;cursor:pointer}
+    .rv-submit:disabled{opacity:.55;cursor:wait}
+    .rv-status{min-height:22px;margin:12px 0 0;color:#ffd29a}
+    .rv-done{font-size:18px;font-weight:700;color:#ffd29a;margin:0 0 6px}
+    .rv-empty{opacity:.72;margin:18px 0 4px}
+    .rv-item{border-top:1px solid rgba(255,255,255,.11);padding:18px 0 4px;margin-top:18px}
+    .rv-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
+    .rv-head strong{font-size:17px}
+    .rv-stars-small{color:#ffb300;letter-spacing:1px}
+    .rv-date{opacity:.58;font-size:14px;margin-left:auto}
+    .rv-text{white-space:pre-wrap;word-break:break-word;line-height:1.5;margin:9px 0 12px}
+    .rv-reactions{display:flex;gap:10px;margin-bottom:12px}
+    .rv-reactions button{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;font:inherit;font-weight:700;padding:8px 15px;cursor:pointer}
+    .rv-reactions button.active{background:#ff8a1e;border-color:#ff8a1e;color:#161006}
+    .rv-reactions button:disabled{opacity:.55;cursor:wait}
+    @media(max-width:560px){.rv-panel{padding:19px}.reviews{padding-left:12px;padding-right:12px}.rv-date{margin-left:0;width:100%}}
+
+  </style>
 </head>
 <body>
 <header>
@@ -180,8 +212,250 @@
       </div>
     </a>
   </section>
+
+  <section class="reviews" id="reviews">
+    <div class="rv-panel">
+      <h2>Отзывы игроков</h2>
+      <p class="rv-stats" id="rvStats">Загружаем оценки…</p>
+      <form id="rvForm">
+        <div class="rv-stars" id="rvStars" aria-label="Твоя оценка">
+          <button type="button" data-star="1" aria-label="1 звезда">☆</button>
+          <button type="button" data-star="2" aria-label="2 звезды">☆</button>
+          <button type="button" data-star="3" aria-label="3 звезды">☆</button>
+          <button type="button" data-star="4" aria-label="4 звезды">☆</button>
+          <button type="button" data-star="5" aria-label="5 звёзд">☆</button>
+        </div>
+        <input type="text" id="rvName" maxlength="24" placeholder="Ник (необязательно)" autocomplete="off">
+        <textarea id="rvText" maxlength="500" rows="4" placeholder="Напиши отзыв или жалобу…"></textarea>
+        <label class="rv-check">
+          <input type="checkbox" id="rvPublic" checked>
+          <span>Показать мой отзыв всем<small>Если снять галочку, текст увидит только разработчик</small></span>
+        </label>
+        <button class="rv-submit" id="rvSubmit" type="submit">Отправить отзыв</button>
+      </form>
+      <p class="rv-done" id="rvDone" hidden></p>
+      <p class="rv-status" id="rvStatus"></p>
+      <div id="rvList"><p class="rv-empty">Загружаем отзывы…</p></div>
+    </div>
+  </section>
 </main>
 
 <footer>MonoForge Studios</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, doc, collection, query, orderBy, limit,
+  onSnapshot, runTransaction, serverTimestamp, updateDoc, increment
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA33yWye3Lwiiw0NtihDLb6meK9UqpsuOE",
+  authDomain: "monoforge-games.firebaseapp.com",
+  projectId: "monoforge-games",
+  storageBucket: "monoforge-games.firebasestorage.app",
+  messagingSenderId: "581281158029",
+  appId: "1:581281158029:web:7407d4a83acd39d519e3c4"
+};
+
+const db = getFirestore(initializeApp(firebaseConfig));
+
+const statsEl = document.getElementById('rvStats');
+const form = document.getElementById('rvForm');
+const nameInput = document.getElementById('rvName');
+const textInput = document.getElementById('rvText');
+const publicCheckbox = document.getElementById('rvPublic');
+const submitBtn = document.getElementById('rvSubmit');
+const doneEl = document.getElementById('rvDone');
+const statusEl = document.getElementById('rvStatus');
+const listEl = document.getElementById('rvList');
+const starButtons = [...document.querySelectorAll('#rvStars button')];
+
+const VOTED_KEY = 'monoforgeGamesVoted';
+const REACTIONS_KEY = 'monoforgeGamesReactions';
+let selectedStars = 0;
+
+function paintStars() {
+  starButtons.forEach(btn => {
+    const n = Number(btn.dataset.star);
+    btn.textContent = n <= selectedStars ? '★' : '☆';
+    btn.classList.toggle('on', n <= selectedStars);
+  });
+}
+starButtons.forEach(btn => btn.addEventListener('click', () => {
+  selectedStars = Number(btn.dataset.star);
+  paintStars();
+  statusEl.textContent = '';
+}));
+paintStars();
+
+if (localStorage.getItem(VOTED_KEY)) {
+  form.hidden = true;
+  doneEl.hidden = false;
+  doneEl.textContent = 'Ты уже оставил отзыв. Спасибо!';
+}
+
+function getReactions() {
+  try { return JSON.parse(localStorage.getItem(REACTIONS_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveReactions(r) {
+  localStorage.setItem(REACTIONS_KEY, JSON.stringify(r));
+}
+
+onSnapshot(doc(db, 'stats', 'site'), snap => {
+  if (!snap.exists() || !snap.data().votes) {
+    statsEl.textContent = 'Пока никто не проголосовал. Будь первым!';
+    return;
+  }
+  const votes = snap.data().votes;
+  const totalStars = snap.data().totalStars || 0;
+  const avg = (totalStars / votes).toFixed(1).replace('.', ',');
+  statsEl.textContent = '⭐ ' + avg + ' из 5 · проголосовало: ' + votes;
+}, err => {
+  console.error(err);
+  statsEl.textContent = 'Не удалось загрузить оценки.';
+});
+
+async function react(reviewId, kind, buttons) {
+  const reactions = getReactions();
+  const previous = { ...reactions };
+  const current = reactions[reviewId];
+  const field = kind === 'like' ? 'likes' : 'dislikes';
+  const updates = {};
+  if (current === kind) {
+    updates[field] = increment(-1);
+    delete reactions[reviewId];
+  } else {
+    updates[field] = increment(1);
+    if (current) updates[current === 'like' ? 'likes' : 'dislikes'] = increment(-1);
+    reactions[reviewId] = kind;
+  }
+  saveReactions(reactions);
+  buttons.forEach(b => b.disabled = true);
+  try {
+    await updateDoc(doc(db, 'publicReviews', reviewId), updates);
+  } catch (err) {
+    console.error(err);
+    saveReactions(previous);
+    statusEl.textContent = 'Не получилось поставить реакцию. Попробуй ещё раз.';
+    buttons.forEach(b => b.disabled = false);
+  }
+}
+
+const reviewsQuery = query(
+  collection(db, 'publicReviews'),
+  orderBy('createdAt', 'desc'),
+  limit(30)
+);
+
+onSnapshot(reviewsQuery, snap => {
+  listEl.innerHTML = '';
+  if (snap.empty) {
+    const empty = document.createElement('p');
+    empty.className = 'rv-empty';
+    empty.textContent = 'Пока нет отзывов. Напиши первый!';
+    listEl.appendChild(empty);
+    return;
+  }
+  const reactions = getReactions();
+  snap.forEach(docSnap => {
+    const data = docSnap.data();
+    const item = document.createElement('article');
+    item.className = 'rv-item';
+
+    const head = document.createElement('div');
+    head.className = 'rv-head';
+    const name = document.createElement('strong');
+    name.textContent = data.name || 'Игрок';
+    const stars = document.createElement('span');
+    stars.className = 'rv-stars-small';
+    const n = Math.max(1, Math.min(5, data.stars || 0));
+    stars.textContent = '★'.repeat(n) + '☆'.repeat(5 - n);
+    const date = document.createElement('span');
+    date.className = 'rv-date';
+    date.textContent = data.createdAt && data.createdAt.toDate
+      ? data.createdAt.toDate().toLocaleDateString('ru-RU')
+      : '';
+    head.append(name, stars, date);
+
+    const text = document.createElement('p');
+    text.className = 'rv-text';
+    text.textContent = data.text || '';
+
+    const reactionsBox = document.createElement('div');
+    reactionsBox.className = 'rv-reactions';
+    const likeBtn = document.createElement('button');
+    likeBtn.type = 'button';
+    likeBtn.textContent = '👍 ' + (data.likes || 0);
+    likeBtn.classList.toggle('active', reactions[docSnap.id] === 'like');
+    const dislikeBtn = document.createElement('button');
+    dislikeBtn.type = 'button';
+    dislikeBtn.textContent = '👎 ' + (data.dislikes || 0);
+    dislikeBtn.classList.toggle('active', reactions[docSnap.id] === 'dislike');
+    likeBtn.addEventListener('click', () => react(docSnap.id, 'like', [likeBtn, dislikeBtn]));
+    dislikeBtn.addEventListener('click', () => react(docSnap.id, 'dislike', [likeBtn, dislikeBtn]));
+    reactionsBox.append(likeBtn, dislikeBtn);
+
+    item.append(head, text, reactionsBox);
+    listEl.appendChild(item);
+  });
+}, err => {
+  console.error(err);
+  listEl.innerHTML = '';
+  const p = document.createElement('p');
+  p.className = 'rv-empty';
+  p.textContent = 'Не удалось загрузить отзывы.';
+  listEl.appendChild(p);
+});
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!selectedStars) {
+    statusEl.textContent = 'Сначала нажми на звёзды и выбери оценку.';
+    return;
+  }
+  const name = nameInput.value.trim().slice(0, 24) || 'Игрок';
+  const text = textInput.value.trim().slice(0, 500);
+  const isPublic = publicCheckbox.checked;
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Отправляем…';
+  statusEl.textContent = '';
+  try {
+    const statsRef = doc(db, 'stats', 'site');
+    const reviewRef = text
+      ? doc(collection(db, isPublic ? 'publicReviews' : 'privateMessages'))
+      : null;
+    await runTransaction(db, async tx => {
+      const statsSnap = await tx.get(statsRef);
+      if (statsSnap.exists()) {
+        const d = statsSnap.data();
+        tx.set(statsRef, {
+          votes: (d.votes || 0) + 1,
+          totalStars: (d.totalStars || 0) + selectedStars
+        });
+      } else {
+        tx.set(statsRef, { votes: 1, totalStars: selectedStars });
+      }
+      if (reviewRef) {
+        const data = { name, stars: selectedStars, text, createdAt: serverTimestamp() };
+        if (isPublic) { data.likes = 0; data.dislikes = 0; }
+        tx.set(reviewRef, data);
+      }
+    });
+    localStorage.setItem(VOTED_KEY, '1');
+    form.hidden = true;
+    doneEl.hidden = false;
+    doneEl.textContent = (text && !isPublic)
+      ? 'Спасибо! Текст увидит только разработчик.'
+      : 'Спасибо за отзыв!';
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = 'Не получилось отправить. Проверь интернет и нажми ещё раз.';
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Отправить отзыв';
+  }
+});
+</script>
 </body>
 </html>
