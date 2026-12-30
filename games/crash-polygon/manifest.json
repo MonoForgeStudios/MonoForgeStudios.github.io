@@ -1,0 +1,16 @@
+{
+ "name": "Краш-полигон",
+ "short_name": "Краш-полигон",
+ "start_url": "./index.html",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#15181e",
+ "theme_color": "#15181e",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "432x432",
+   "type": "image/png"
+  }
+ ]
+}
