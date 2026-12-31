@@ -162,6 +162,18 @@
     .rv-reactions button{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;font:inherit;font-weight:700;padding:8px 15px;cursor:pointer}
     .rv-reactions button.active{background:#ff8a1e;border-color:#ff8a1e;color:#161006}
     .rv-reactions button:disabled{opacity:.55;cursor:wait}
+    .rv-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+    .rv-actions .rv-reactions{margin-bottom:0}
+    .rv-reply-btn,.rv-replies-toggle,.rv-cancel-btn{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;font:inherit;font-weight:700;padding:8px 15px;cursor:pointer}
+    .rv-reply-btn:disabled{opacity:.55;cursor:default}
+    .rv-replies-toggle{margin:0 0 12px;color:#ffb35c}
+    .rv-replies{margin:2px 0 12px}
+    .rv-reply{border-left:3px solid rgba(255,138,30,.45);padding:12px 0 2px 14px;margin-top:12px}
+    .rv-reply-context{color:#ffb35c;font-weight:700;margin:7px 0 4px}
+    .rv-reply-form{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px;margin:0 0 14px}
+    .rv-reply-to{font-weight:800;color:#ffb35c;margin:0 0 10px}
+    .rv-reply-form-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .rv-reply-form .rv-submit{padding:11px 20px;font-size:16px}
     .rv-dev-badge{display:inline-flex;align-items:center;background:#ff8a1e;color:#161006;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:900;white-space:nowrap}
     .rv-dev-login{margin-top:20px;border-top:1px solid rgba(255,255,255,.11);padding-top:12px}
     .rv-dev-toggle{background:none;border:0;color:rgba(255,255,255,.55);font:inherit;font-size:14px;padding:6px 0;cursor:pointer;text-decoration:underline}
@@ -322,6 +334,13 @@ reviewsToggle.addEventListener('click', () => {
 
 const VOTED_KEY = 'monoforgeGamesVoted';
 const REACTIONS_KEY = 'monoforgeGamesReactions';
+const REPLIED_PARENTS_KEY = 'monoforgeGamesRepliedParents';
+const NICK_KEY = 'monoforgeGamesNick';
+let reviewsData = [];
+let repliesData = [];
+const expandedReplies = new Set();
+let openReplyFormFor = null;
+const replyDrafts = {};
 let selectedStars = 0;
 
 function paintStars() {
@@ -427,30 +446,298 @@ onSnapshot(doc(db, 'stats', 'site'), snap => {
   reviewsToggleLabel.textContent = '⭐ Отзывы игроков';
 });
 
-async function react(reviewId, kind, buttons) {
+async function react(collectionName, itemId, kind, buttons) {
   const reactions = getReactions();
   const previous = { ...reactions };
-  const current = reactions[reviewId];
+  const reactionKey = collectionName === 'publicReviews' ? itemId : 'reply:' + itemId;
+  const current = reactions[reactionKey];
   const field = kind === 'like' ? 'likes' : 'dislikes';
   const updates = {};
   if (current === kind) {
     updates[field] = increment(-1);
-    delete reactions[reviewId];
+    delete reactions[reactionKey];
   } else {
     updates[field] = increment(1);
     if (current) updates[current === 'like' ? 'likes' : 'dislikes'] = increment(-1);
-    reactions[reviewId] = kind;
+    reactions[reactionKey] = kind;
   }
   saveReactions(reactions);
   buttons.forEach(b => b.disabled = true);
   try {
-    await updateDoc(doc(db, 'publicReviews', reviewId), updates);
+    await updateDoc(doc(db, collectionName, itemId), updates);
   } catch (err) {
     console.error(err);
     saveReactions(previous);
     statusEl.textContent = 'Не получилось поставить реакцию. Попробуй ещё раз.';
     buttons.forEach(b => b.disabled = false);
   }
+}
+
+function getRepliedParents() {
+  try {
+    const value = JSON.parse(localStorage.getItem(REPLIED_PARENTS_KEY));
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
+function markReplied(parentId) {
+  const replied = getRepliedParents();
+  if (!replied.includes(parentId)) {
+    replied.push(parentId);
+    localStorage.setItem(REPLIED_PARENTS_KEY, JSON.stringify(replied));
+  }
+}
+function childrenOf(parentId) {
+  return repliesData.filter(reply => reply.data.parentId === parentId);
+}
+function countAllReplies(parentId, seen = new Set()) {
+  let total = 0;
+  for (const child of childrenOf(parentId)) {
+    if (seen.has(child.id)) continue;
+    seen.add(child.id);
+    total += 1 + countAllReplies(child.id, seen);
+  }
+  return total;
+}
+function createItemHead(data, showStars = false) {
+  const head = document.createElement('div');
+  head.className = 'rv-head';
+  const name = document.createElement('strong');
+  name.textContent = data.name || 'Игрок';
+  head.appendChild(name);
+  if (data.developer === true) {
+    const devBadge = document.createElement('span');
+    devBadge.className = 'rv-dev-badge';
+    devBadge.textContent = '✓ Разработчик';
+    head.appendChild(devBadge);
+  }
+  if (showStars) {
+    const stars = document.createElement('span');
+    stars.className = 'rv-stars-small';
+    const n = Math.max(1, Math.min(5, data.stars || 0));
+    stars.textContent = '★'.repeat(n) + '☆'.repeat(5 - n);
+    head.appendChild(stars);
+  }
+  const date = document.createElement('span');
+  date.className = 'rv-date';
+  date.textContent = data.createdAt && data.createdAt.toDate
+    ? data.createdAt.toDate().toLocaleDateString('ru-RU')
+    : '';
+  head.appendChild(date);
+  return head;
+}
+function createReactionButtons(collectionName, itemId, data) {
+  const reactions = getReactions();
+  const reactionKey = collectionName === 'publicReviews' ? itemId : 'reply:' + itemId;
+  const box = document.createElement('div');
+  box.className = 'rv-reactions';
+  const likeBtn = document.createElement('button');
+  likeBtn.type = 'button';
+  likeBtn.textContent = '👍 ' + (data.likes || 0);
+  likeBtn.classList.toggle('active', reactions[reactionKey] === 'like');
+  const dislikeBtn = document.createElement('button');
+  dislikeBtn.type = 'button';
+  dislikeBtn.textContent = '👎 ' + (data.dislikes || 0);
+  dislikeBtn.classList.toggle('active', reactions[reactionKey] === 'dislike');
+  likeBtn.addEventListener('click', () => react(collectionName, itemId, 'like', [likeBtn, dislikeBtn]));
+  dislikeBtn.addEventListener('click', () => react(collectionName, itemId, 'dislike', [likeBtn, dislikeBtn]));
+  box.append(likeBtn, dislikeBtn);
+  return box;
+}
+function createReplyButton(parent) {
+  const alreadyReplied = getRepliedParents().includes(parent.id);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'rv-reply-btn';
+  btn.textContent = alreadyReplied ? 'Ты уже ответил' : '↩ Ответить';
+  btn.disabled = alreadyReplied;
+  btn.addEventListener('click', () => {
+    openReplyFormFor = openReplyFormFor === parent.id ? null : parent.id;
+    renderReviews();
+    if (openReplyFormFor === parent.id) {
+      setTimeout(() => {
+        const field = document.querySelector('[data-reply-text="' + parent.id + '"]');
+        if (field) field.focus();
+      }, 0);
+    }
+  });
+  return btn;
+}
+async function submitReply(parent, replyNameInput, replyTextInput, sendBtn) {
+  if (getRepliedParents().includes(parent.id)) return;
+  const name = replyNameInput.value.trim().slice(0, 24) || (isDeveloper ? 'MonoForge' : 'Игрок');
+  const text = replyTextInput.value.trim().slice(0, 500);
+  if (!text) {
+    statusEl.textContent = 'Сначала напиши ответ.';
+    replyTextInput.focus();
+    return;
+  }
+  if (!isDeveloper && name.toLowerCase().includes('monoforge')) {
+    statusEl.textContent = 'Ник MonoForge только для разработчика. Придумай другой ник.';
+    return;
+  }
+  sendBtn.disabled = true;
+  sendBtn.textContent = 'Отправляем…';
+  statusEl.textContent = '';
+  try {
+    await setDoc(doc(collection(db, 'publicReplies')), {
+      parentId: parent.id,
+      parentType: parent.type,
+      parentName: parent.name.slice(0, 24),
+      rootId: parent.rootId,
+      name,
+      text,
+      likes: 0,
+      dislikes: 0,
+      developer: isDeveloper,
+      createdAt: serverTimestamp()
+    });
+    markReplied(parent.id);
+    if (!isDeveloper) localStorage.setItem(NICK_KEY, name);
+    delete replyDrafts[parent.id];
+    openReplyFormFor = null;
+    expandedReplies.add(parent.id);
+    statusEl.textContent = 'Ответ опубликован. Его видят все.';
+    renderReviews();
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = 'Не получилось отправить ответ. Проверь интернет и попробуй ещё раз.';
+    sendBtn.disabled = false;
+    sendBtn.textContent = 'Отправить ответ';
+  }
+}
+function createReplyForm(parent) {
+  const draft = replyDrafts[parent.id] || {};
+  const replyForm = document.createElement('form');
+  replyForm.className = 'rv-reply-form';
+  const title = document.createElement('p');
+  title.className = 'rv-reply-to';
+  title.textContent = parent.type === 'reply'
+    ? 'Ответ на ответ «' + parent.name + '»'
+    : 'Ответ отзыву «' + parent.name + '»';
+  const replyNameInput = document.createElement('input');
+  replyNameInput.type = 'text';
+  replyNameInput.maxLength = 24;
+  replyNameInput.placeholder = 'Ник (необязательно)';
+  replyNameInput.autocomplete = 'off';
+  replyNameInput.value = draft.name ?? (isDeveloper ? 'MonoForge' : (localStorage.getItem(NICK_KEY) || ''));
+  const replyTextInput = document.createElement('textarea');
+  replyTextInput.maxLength = 500;
+  replyTextInput.rows = 3;
+  replyTextInput.placeholder = 'Напиши ответ…';
+  replyTextInput.dataset.replyText = parent.id;
+  replyTextInput.value = draft.text || '';
+  const saveDraft = () => {
+    replyDrafts[parent.id] = { name: replyNameInput.value, text: replyTextInput.value };
+  };
+  replyNameInput.addEventListener('input', saveDraft);
+  replyTextInput.addEventListener('input', saveDraft);
+  const actions = document.createElement('div');
+  actions.className = 'rv-reply-form-actions';
+  const sendBtn = document.createElement('button');
+  sendBtn.type = 'submit';
+  sendBtn.className = 'rv-submit';
+  sendBtn.textContent = 'Отправить ответ';
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'rv-cancel-btn';
+  cancelBtn.textContent = 'Отмена';
+  cancelBtn.addEventListener('click', () => {
+    openReplyFormFor = null;
+    delete replyDrafts[parent.id];
+    renderReviews();
+  });
+  actions.append(sendBtn, cancelBtn);
+  replyForm.append(title, replyNameInput, replyTextInput, actions);
+  replyForm.addEventListener('submit', event => {
+    event.preventDefault();
+    submitReply(parent, replyNameInput, replyTextInput, sendBtn);
+  });
+  return replyForm;
+}
+function createRepliesBlock(parent, depth, ancestors) {
+  const children = childrenOf(parent.id).filter(child => !ancestors.has(child.id));
+  if (!children.length) return null;
+  const wrap = document.createElement('div');
+  const total = countAllReplies(parent.id);
+  const isOpen = expandedReplies.has(parent.id);
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'rv-replies-toggle';
+  toggle.textContent = 'Ответы (' + total + ') · ' + (isOpen ? 'Скрыть ▴' : 'Показать ▾');
+  toggle.setAttribute('aria-expanded', String(isOpen));
+  toggle.addEventListener('click', () => {
+    if (expandedReplies.has(parent.id)) expandedReplies.delete(parent.id);
+    else expandedReplies.add(parent.id);
+    renderReviews();
+  });
+  const list = document.createElement('div');
+  list.className = 'rv-replies';
+  list.hidden = !isOpen;
+  children.forEach(child => list.appendChild(createReplyItem(child, depth, ancestors)));
+  wrap.append(toggle, list);
+  return wrap;
+}
+function createReplyItem(reply, depth = 0, ancestors = new Set()) {
+  const data = reply.data;
+  const nextAncestors = new Set(ancestors);
+  nextAncestors.add(reply.id);
+  const item = document.createElement('article');
+  item.className = 'rv-reply';
+  item.style.marginLeft = (Math.min(depth, 3) * 14) + 'px';
+  const context = document.createElement('p');
+  context.className = 'rv-reply-context';
+  context.textContent = data.parentType === 'reply'
+    ? 'Ответ на ответ «' + (data.parentName || 'Игрок') + '»:'
+    : 'Ответ отзыву «' + (data.parentName || 'Игрок') + '»:';
+  const text = document.createElement('p');
+  text.className = 'rv-text';
+  text.textContent = data.text || '';
+  const parent = {
+    id: reply.id,
+    name: data.name || 'Игрок',
+    rootId: data.rootId,
+    type: 'reply'
+  };
+  const actions = document.createElement('div');
+  actions.className = 'rv-actions';
+  actions.append(createReactionButtons('publicReplies', reply.id, data), createReplyButton(parent));
+  item.append(createItemHead(data), context, text, actions);
+  if (openReplyFormFor === reply.id) item.appendChild(createReplyForm(parent));
+  const repliesBlock = createRepliesBlock(parent, depth + 1, nextAncestors);
+  if (repliesBlock) item.appendChild(repliesBlock);
+  return item;
+}
+function renderReviews() {
+  listEl.innerHTML = '';
+  if (!reviewsData.length) {
+    const empty = document.createElement('p');
+    empty.className = 'rv-empty';
+    empty.textContent = 'Пока нет отзывов. Напиши первый!';
+    listEl.appendChild(empty);
+    return;
+  }
+  reviewsData.forEach(review => {
+    const data = review.data;
+    const item = document.createElement('article');
+    item.className = 'rv-item';
+    const text = document.createElement('p');
+    text.className = 'rv-text';
+    text.textContent = data.text || '';
+    const parent = {
+      id: review.id,
+      name: data.name || 'Игрок',
+      rootId: review.id,
+      type: 'review'
+    };
+    const actions = document.createElement('div');
+    actions.className = 'rv-actions';
+    actions.append(createReactionButtons('publicReviews', review.id, data), createReplyButton(parent));
+    item.append(createItemHead(data, true), text, actions);
+    if (openReplyFormFor === review.id) item.appendChild(createReplyForm(parent));
+    const repliesBlock = createRepliesBlock(parent, 0, new Set([review.id]));
+    if (repliesBlock) item.appendChild(repliesBlock);
+    listEl.appendChild(item);
+  });
 }
 
 const reviewsQuery = query(
@@ -460,70 +747,31 @@ const reviewsQuery = query(
 );
 
 onSnapshot(reviewsQuery, snap => {
-  listEl.innerHTML = '';
-  if (snap.empty) {
-    const empty = document.createElement('p');
-    empty.className = 'rv-empty';
-    empty.textContent = 'Пока нет отзывов. Напиши первый!';
-    listEl.appendChild(empty);
-    return;
-  }
-  const reactions = getReactions();
-  snap.forEach(docSnap => {
-    const data = docSnap.data();
-    const item = document.createElement('article');
-    item.className = 'rv-item';
-
-    const head = document.createElement('div');
-    head.className = 'rv-head';
-    const name = document.createElement('strong');
-    name.textContent = data.name || 'Игрок';
-    const stars = document.createElement('span');
-    stars.className = 'rv-stars-small';
-    const n = Math.max(1, Math.min(5, data.stars || 0));
-    stars.textContent = '★'.repeat(n) + '☆'.repeat(5 - n);
-    const date = document.createElement('span');
-    date.className = 'rv-date';
-    date.textContent = data.createdAt && data.createdAt.toDate
-      ? data.createdAt.toDate().toLocaleDateString('ru-RU')
-      : '';
-    head.appendChild(name);
-    if (data.developer === true) {
-      const devBadge = document.createElement('span');
-      devBadge.className = 'rv-dev-badge';
-      devBadge.textContent = '✓ Разработчик';
-      head.appendChild(devBadge);
-    }
-    head.append(stars, date);
-
-    const text = document.createElement('p');
-    text.className = 'rv-text';
-    text.textContent = data.text || '';
-
-    const reactionsBox = document.createElement('div');
-    reactionsBox.className = 'rv-reactions';
-    const likeBtn = document.createElement('button');
-    likeBtn.type = 'button';
-    likeBtn.textContent = '👍 ' + (data.likes || 0);
-    likeBtn.classList.toggle('active', reactions[docSnap.id] === 'like');
-    const dislikeBtn = document.createElement('button');
-    dislikeBtn.type = 'button';
-    dislikeBtn.textContent = '👎 ' + (data.dislikes || 0);
-    dislikeBtn.classList.toggle('active', reactions[docSnap.id] === 'dislike');
-    likeBtn.addEventListener('click', () => react(docSnap.id, 'like', [likeBtn, dislikeBtn]));
-    dislikeBtn.addEventListener('click', () => react(docSnap.id, 'dislike', [likeBtn, dislikeBtn]));
-    reactionsBox.append(likeBtn, dislikeBtn);
-
-    item.append(head, text, reactionsBox);
-    listEl.appendChild(item);
-  });
+  reviewsData = snap.docs.map(docSnap => ({ id: docSnap.id, data: docSnap.data() }));
+  renderReviews();
 }, err => {
   console.error(err);
+  reviewsData = [];
   listEl.innerHTML = '';
   const p = document.createElement('p');
   p.className = 'rv-empty';
   p.textContent = 'Не удалось загрузить отзывы.';
   listEl.appendChild(p);
+});
+
+const repliesQuery = query(
+  collection(db, 'publicReplies'),
+  orderBy('createdAt', 'asc'),
+  limit(300)
+);
+
+onSnapshot(repliesQuery, snap => {
+  repliesData = snap.docs.map(docSnap => ({ id: docSnap.id, data: docSnap.data() }));
+  renderReviews();
+}, err => {
+  console.error(err);
+  repliesData = [];
+  renderReviews();
 });
 
 form.addEventListener('submit', async event => {
